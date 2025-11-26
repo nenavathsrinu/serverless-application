@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orders Dashboard</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+    body {
+        margin: 0;
+        display: flex;
+        font-family: "Poppins", sans-serif;
+        background: url('https://images.unsplash.com/photo-1557683316-973673baf926') no-repeat center center/cover;
+        min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+        width: 260px;
+        background: rgba(0,0,0,0.75);
+        backdrop-filter: blur(8px);
+        padding-top: 30px;
+        color: #fff;
+        box-shadow: 3px 0 10px rgba(0,0,0,0.4);
+    }
+    .sidebar h2 {
+        text-align: center;
+        margin-bottom: 30px;
+        font-weight: 600;
+        letter-spacing: 1px;
+    }
+    .sidebar a {
+        display: block;
+        padding: 15px 25px;
+        text-decoration: none;
+        color: #eee;
+        font-size: 15px;
+        transition: 0.3s;
+    }
+    .sidebar a:hover {
+        background: rgba(255,255,255,0.2);
+        padding-left: 35px;
+    }
+
+    /* Main content */
+    .content {
+        flex: 1;
+        padding: 30px;
+        background: rgba(0,0,0,0.6);
+    }
+
+    h1 {
+        color: #fff;
+        margin: 0 0 20px 0;
+        text-align: center;
+        font-size: 32px;
+    }
+
+    .filter-box {
+        background: rgba(255,255,255,0.12);
+        padding: 20px;
+        border-radius: 12px;
+        margin: 0 auto 25px;
+        width: 95%;
+        max-width: 1100px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        justify-content: center;
+    }
+
+    input, select {
+        padding: 10px 14px;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+        outline: none;
+        width: 180px;
+    }
+
+    button {
+        padding: 10px 22px;
+        border-radius: 8px;
+        border: none;
+        color: #fff;
+        background: linear-gradient(45deg, #007bff, #00d4ff);
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    button:hover {
+        transform: scale(1.07);
+    }
+
+    .table-container {
+        width: 95%;
+        margin: auto;
+        background: rgba(255,255,255,0.12);
+        backdrop-filter: blur(10px);
+        padding: 15px;
+        border-radius: 12px;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        color: #fff;
+    }
+
+    th {
+        background: rgba(0,0,0,0.7);
+        padding: 12px;
+        text-transform: uppercase;
+        font-size: 13px;
+    }
+
+    td {
+        padding: 10px;
+        border-bottom: 1px solid rgba(255,255,255,0.2);
+    }
+
+    tr:hover {
+        background: rgba(255,255,255,0.1);
+    }
+
+    #count {
+        text-align: center;
+        margin-top: 15px;
+        color: #fff;
+        font-size: 16px;
+    }
+
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+    <h2>Admin Panel</h2>
+    <a href="#">📊 Dashboard</a>
+    <a href="#">➕ Add Order</a>
+    <a href="#">📈 Analytics</a>
+    <a href="#">👤 Customers</a>
+    <a href="#">⚙ Settings</a>
+    <a href="#">🔐 Logout</a>
+</div>
+
+<!-- Main Content -->
+<div class="content">
+    
+<h1>📦 Product Orders Dashboard</h1>
+
+<div class="filter-box">
+    <input id="q" placeholder="Search customer/product...">
+    <select id="category">
+        <option value="">All Categories</option>
+        <option>Electronics</option>
+        <option>Grocery</option>
+        <option>Clothing</option>
+        <option>Home Appliances</option>
+    </select>
+    <input id="from" type="date">
+    <input id="to" type="date">
+    <button id="searchBtn">Search</button>
+    <button id="clearBtn">Clear</button>
+</div>
+
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>Order ID</th>
+                <th>Date</th>
+                <th>Customer</th>
+                <th>Phone</th>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Qty</th>
+                <th>Price</th>
+                <th>Total</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+</div>
+
+<p id="count"></p>
+
+</div>
+
+<script>
+const API_URL = "https://eumj4lbpkj.execute-api.ap-south-1.amazonaws.com/prod/orders"; // Replace
+
+function isoStart(d){ return d ? d+"T00:00:00" : ""; }
+function isoEnd(d){ return d ? d+"T23:59:59" : ""; }
+
+async function loadOrders(params={}) {
+    const qs = new URLSearchParams();
+    if (params.q) qs.set("q", params.q);
+    if (params.category) qs.set("category", params.category);
+    if (params.from) qs.set("from", params.from);
+    if (params.to) qs.set("to", params.to);
+
+    const url = API_URL + (qs.toString()? "?"+qs.toString() : "");
+
+    const res = await fetch(url);
+    const data = await res.json();
+
+    renderTable(data);
+    document.getElementById("count").textContent = data.length+" orders found";
+}
+
+function renderTable(orders){
+    const t=document.getElementById("tableBody");
+    t.innerHTML="";
+    orders.forEach(o=>{
+        t.innerHTML+=`
+            <tr>
+                <td>${o.orderId||""}</td>
+                <td>${o.orderDate||""}</td>
+                <td>${o.customerName||""}</td>
+                <td>${o.customerPhone||""}</td>
+                <td>${o.productName||""}</td>
+                <td>${o.category||""}</td>
+                <td>${o.quantity||""}</td>
+                <td>${o.price||""}</td>
+                <td>${o.totalAmount||""}</td>
+                <td>${o.description||""}</td>
+            </tr>`;
+    });
+}
+
+document.getElementById("searchBtn").onclick=()=> {
+    loadOrders({
+        q:document.getElementById("q").value,
+        category:document.getElementById("category").value,
+        from:isoStart(document.getElementById("from").value),
+        to:isoEnd(document.getElementById("to").value),
+    });
+};
+
+document.getElementById("clearBtn").onclick=()=>{
+    document.getElementById("q").value="";
+    document.getElementById("category").value="";
+    document.getElementById("from").value="";
+    document.getElementById("to").value="";
+    loadOrders();
+};
+
+// Initial load
+loadOrders();
+</script>
+
+</body>
+</html>
